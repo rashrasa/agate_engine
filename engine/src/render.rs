@@ -39,7 +39,7 @@ impl Renderer {
         let (device, queue) = adapter
             .request_device(&DeviceDescriptor {
                 label: Some("Device"),
-                required_features: !Features::all_webgpu_mask(),
+                required_features: Features::default(),
                 required_limits: Limits::defaults(),
                 experimental_features: ExperimentalFeatures::disabled(),
                 memory_hints: MemoryHints::Performance,

@@ -1,6 +1,8 @@
+mod app;
 pub mod core;
 pub mod render;
 
+pub use app::App;
 pub use render::vec_buf::VecBuf;
 
 use nalgebra::{ArrayStorage, Const};
