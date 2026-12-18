@@ -38,7 +38,7 @@ impl Default for App {
 impl ApplicationHandler for App {
     fn resumed(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
         if !self.started {
-            let mut attrs = WindowAttributes::default()
+            let attrs = WindowAttributes::default()
                 .with_active(true)
                 .with_title("agate_engine")
                 .with_visible(true);
@@ -70,6 +70,12 @@ impl ApplicationHandler for App {
                 }
                 WindowEvent::CloseRequested => {
                     event_loop.exit();
+                }
+                WindowEvent::RedrawRequested => {
+                    if let Some(r) = &mut self.renderer {
+                        r.render();
+                        r.request_redraw();
+                    }
                 }
                 _ => {}
             }
