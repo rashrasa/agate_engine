@@ -1,21 +1,20 @@
 // TODO: give wgpu structs debug labels
 
-pub mod vec_buf;
-
 use std::sync::Arc;
 
-use bytemuck::{Pod, Zeroable};
 use wgpu::{
-    Adapter, BlendState, BufferUsages, ColorWrites, CommandEncoderDescriptor,
-    CurrentSurfaceTexture, Device, DeviceDescriptor, ExperimentalFeatures, Features, Instance,
-    InstanceDescriptor, Limits, MemoryHints, PowerPreference, PresentMode, Queue, RenderPipeline,
-    RequestAdapterOptions, ShaderModuleDescriptor, Surface, SurfaceConfiguration, TextureUsages,
-    TextureViewDescriptor, Trace, VertexAttribute, VertexBufferLayout, VertexFormat,
-    VertexStepMode,
+    Adapter, BlendState, ColorWrites, CommandEncoderDescriptor, CurrentSurfaceTexture, Device,
+    DeviceDescriptor, ExperimentalFeatures, Features, Instance, InstanceDescriptor, Limits,
+    MemoryHints, PowerPreference, PresentMode, Queue, RenderPipeline, RequestAdapterOptions,
+    ShaderModuleDescriptor, Surface, SurfaceConfiguration, TextureUsages, TextureViewDescriptor,
+    Trace, VertexAttribute, VertexBufferLayout, VertexFormat, VertexStepMode,
 };
 use winit::window::Window;
 
-use crate::{Float, Index, VecBuf};
+use crate::core::{
+    resources::{Resources, Vertex},
+    world::World,
+};
 
 pub struct Renderer {
     instance: Instance,
@@ -23,10 +22,9 @@ pub struct Renderer {
     queue: Queue,
     adapter: Adapter,
 
-    target: Option<RenderTarget>,
+    resources: Resources,
 
-    vertex: VecBuf<Vertex>,
-    index: VecBuf<Index>,
+    target: Option<RenderTarget>,
 }
 
 impl Renderer {
@@ -51,33 +49,14 @@ impl Renderer {
             })
             .await?;
 
-        let vertex = VecBuf::with_capacity(&device, &queue, 1024, BufferUsages::VERTEX);
-        let index = VecBuf::with_capacity(&device, &queue, 1024, BufferUsages::INDEX);
-
-        let vertex_layout = VertexBufferLayout {
-            array_stride: size_of::<Vertex>() as u64,
-            step_mode: VertexStepMode::Vertex,
-            attributes: &[
-                VertexAttribute {
-                    format: VertexFormat::Float32x3,
-                    offset: 0,
-                    shader_location: 0,
-                },
-                VertexAttribute {
-                    format: VertexFormat::Float32x3,
-                    offset: size_of::<[f32; 3]>() as u64,
-                    shader_location: 1,
-                },
-            ],
-        };
+        let resources = Resources::new(&device, &queue);
 
         Ok(Self {
             instance,
             device,
             queue,
-            vertex,
-            index,
             adapter,
+            resources,
             target: None,
         })
     }
@@ -128,7 +107,22 @@ impl Renderer {
             vertex: wgpu::VertexState {
                 module: &shader,
                 entry_point: Some("vs_main"),
-                buffers: &[],
+                buffers: &[VertexBufferLayout {
+                    array_stride: size_of::<Vertex>() as u64,
+                    step_mode: VertexStepMode::Vertex,
+                    attributes: &[
+                        VertexAttribute {
+                            format: VertexFormat::Float32x3,
+                            offset: 0,
+                            shader_location: 0,
+                        },
+                        VertexAttribute {
+                            format: VertexFormat::Float32x3,
+                            offset: size_of::<[f32; 3]>() as u64,
+                            shader_location: 1,
+                        },
+                    ],
+                }],
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
             },
             fragment: Some(wgpu::FragmentState {
@@ -185,7 +179,7 @@ impl Renderer {
 
     /// Renders to the current render target once. Does not
     /// request another redraw.
-    pub fn render(&self) -> anyhow::Result<()> {
+    pub fn render(&self, world: &World) -> anyhow::Result<()> {
         if let Some(t) = &self.target {
             if !t.is_surface_configured {
                 return Ok(());
@@ -239,7 +233,10 @@ impl Renderer {
                 });
 
                 render_pass.set_pipeline(&t.render_pipeline);
-                render_pass.draw(0..3, 0..1);
+                render_pass.set_vertex_buffer(0, self.resources.vertex_slice(..));
+                render_pass
+                    .set_index_buffer(self.resources.index_slice(..), wgpu::IndexFormat::Uint32);
+                render_pass.draw_indexed(0..self.resources.num_indices() as u32, 0, 0..1);
             }
 
             self.queue.submit(std::iter::once(encoder.finish()));
@@ -255,14 +252,14 @@ impl Renderer {
             t.window.request_redraw();
         }
     }
-}
 
-#[repr(C)]
-#[derive(Pod, Zeroable, Clone, Copy)]
-pub struct Vertex {
-    pub position: [Float; 3],
-    pub color: [Float; 3],
-    pub _padding: [Float; 2],
+    pub fn add_mesh(&mut self, vertices: &[Vertex], indices: &[u32]) -> anyhow::Result<usize> {
+        self.resources.add_mesh(vertices, indices)
+    }
+
+    pub fn mesh_exists(&mut self, mesh: usize) -> bool {
+        self.resources.mesh_exists(mesh)
+    }
 }
 
 struct RenderTarget {

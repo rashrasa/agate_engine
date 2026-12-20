@@ -3,7 +3,7 @@ pub mod core;
 pub mod render;
 
 pub use app::App;
-pub use render::vec_buf::VecBuf;
+pub use core::{entity::Entity, resources::Vertex, vec_buf::VecBuf};
 
 use nalgebra::{ArrayStorage, Const};
 
@@ -32,9 +32,9 @@ impl Integrator {
     }
 }
 
+/// Most arithmetic operations will use single precision
+/// and cast to double precision if needed.
 pub type Float = f32;
-pub type Id = u64;
-pub type Index = u32;
 
 pub type Matrix<const N: usize, const M: usize> =
     nalgebra::Matrix<Float, Const<N>, Const<M>, ArrayStorage<Float, N, M>>;

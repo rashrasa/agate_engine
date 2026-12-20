@@ -7,16 +7,38 @@ use winit::{
     window::WindowAttributes,
 };
 
-use crate::render::Renderer;
+use crate::{
+    Entity,
+    core::{resources::Vertex, world::World},
+    render::Renderer,
+};
 
 pub struct App {
-    renderer: Option<Box<Renderer>>,
+    renderer: Box<Renderer>,
+    world: World,
     started: bool,
 }
 
 impl App {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    // App is where renderer and world communicate. App should
+    // ensure that all changes are valid, such as validating that a mesh
+    // id on an entity is actually valid in the renderer before adding it
+    // to the world.
+
+    pub fn add_mesh(&mut self, vertices: &[Vertex], indices: &[u32]) -> anyhow::Result<usize> {
+        self.renderer.add_mesh(vertices, indices)
+    }
+
+    pub fn add_entity(&mut self, entity: Entity) -> anyhow::Result<usize> {
+        if !self.renderer.mesh_exists(entity.mesh()) {
+            anyhow::bail!("Mesh id {} is not valid", entity.mesh())
+        }
+
+        self.world.add_entity(entity)
     }
 
     pub fn run(&mut self) -> anyhow::Result<()> {
@@ -29,7 +51,8 @@ impl App {
 impl Default for App {
     fn default() -> Self {
         Self {
-            renderer: None,
+            renderer: Box::new(Renderer::new().block_on().unwrap()),
+            world: World::new(),
             started: false,
         }
     }
@@ -43,10 +66,8 @@ impl ApplicationHandler for App {
                 .with_title("agate_engine")
                 .with_visible(true);
             let window = Arc::new(event_loop.create_window(attrs).unwrap());
-            let mut renderer = Renderer::new().block_on().unwrap();
-            renderer.set_window(window).unwrap();
 
-            self.renderer = Some(Box::new(renderer));
+            self.renderer.set_window(window).unwrap();
             self.started = true;
         }
     }
@@ -56,29 +77,25 @@ impl ApplicationHandler for App {
         window_id: winit::window::WindowId,
         event: winit::event::WindowEvent,
     ) {
-        if let Some(r) = &mut self.renderer {
-            match event {
-                WindowEvent::Resized(s) => {
-                    r.handle_resize(s.width, s.height);
-                }
-                WindowEvent::MouseInput {
-                    device_id,
-                    state,
-                    button,
-                } => {
-                    trace!("mouse input: {:#?}", button);
-                }
-                WindowEvent::CloseRequested => {
-                    event_loop.exit();
-                }
-                WindowEvent::RedrawRequested => {
-                    if let Some(r) = &mut self.renderer {
-                        r.render();
-                        r.request_redraw();
-                    }
-                }
-                _ => {}
+        match event {
+            WindowEvent::Resized(s) => {
+                self.renderer.handle_resize(s.width, s.height);
             }
+            WindowEvent::MouseInput {
+                device_id,
+                state,
+                button,
+            } => {
+                trace!("mouse input: {:#?}", button);
+            }
+            WindowEvent::CloseRequested => {
+                event_loop.exit();
+            }
+            WindowEvent::RedrawRequested => {
+                self.renderer.render(&self.world).unwrap();
+                self.renderer.request_redraw();
+            }
+            _ => {}
         }
     }
 }

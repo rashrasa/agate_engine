@@ -1,9 +1,9 @@
-use std::marker::PhantomData;
+use std::{marker::PhantomData, ops::RangeBounds};
 
 use bytemuck::{Pod, Zeroable};
 use wgpu::{
-    Buffer, BufferDescriptor, BufferUsages, COPY_BUFFER_ALIGNMENT, CommandEncoderDescriptor,
-    Device, Queue,
+    Buffer, BufferAddress, BufferDescriptor, BufferSlice, BufferUsages, COPY_BUFFER_ALIGNMENT,
+    CommandEncoderDescriptor, Device, Queue,
 };
 
 /// T must have a size which is a multiple of 4.
@@ -121,6 +121,13 @@ where
         // TODO: Check if needs to be called exactly here
         self.queue.submit([]);
         self.len += n;
+    }
+
+    pub fn slice<S>(&self, bounds: S) -> BufferSlice<'_>
+    where
+        S: RangeBounds<BufferAddress>,
+    {
+        self.buffer.slice(bounds)
     }
 
     pub fn len(&self) -> u64 {
