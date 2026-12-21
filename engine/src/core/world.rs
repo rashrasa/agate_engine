@@ -1,6 +1,4 @@
-use wgpu::Buffer;
-
-use crate::{Entity, Matrix};
+use crate::Entity;
 
 pub struct World {
     instances: Vec<Entity>,

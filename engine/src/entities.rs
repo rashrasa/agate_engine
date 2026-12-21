@@ -1,3 +1,5 @@
+pub mod camera;
+
 use crate::{Matrix, Vector3};
 
 pub struct Entity {

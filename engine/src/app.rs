@@ -3,15 +3,14 @@ use std::sync::Arc;
 use log::trace;
 use pollster::FutureExt;
 use winit::{
-    application::ApplicationHandler, event::WindowEvent, event_loop::EventLoop,
+    application::ApplicationHandler,
+    event::WindowEvent,
+    event_loop::EventLoop,
+    keyboard::{KeyCode, PhysicalKey},
     window::WindowAttributes,
 };
 
-use crate::{
-    Entity,
-    core::{resources::Vertex, world::World},
-    render::Renderer,
-};
+use crate::{Entity, Vertex, World, render::Renderer};
 
 pub struct App {
     renderer: Box<Renderer>,
@@ -78,15 +77,39 @@ impl ApplicationHandler for App {
         event: winit::event::WindowEvent,
     ) {
         match event {
+            WindowEvent::KeyboardInput {
+                device_id,
+                event,
+                is_synthetic,
+            } => {
+                if let PhysicalKey::Code(k) = event.physical_key {
+                    match k {
+                        KeyCode::KeyW => {
+                            if let Some(c) = self.renderer.camera_mut() {
+                                c.forward(1.0);
+                            }
+                        }
+                        KeyCode::KeyS => {
+                            if let Some(c) = self.renderer.camera_mut() {
+                                c.forward(-1.0);
+                            }
+                        }
+                        KeyCode::KeyD => {
+                            if let Some(c) = self.renderer.camera_mut() {
+                                c.right(1.0);
+                            }
+                        }
+                        KeyCode::KeyA => {
+                            if let Some(c) = self.renderer.camera_mut() {
+                                c.right(-1.0);
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
             WindowEvent::Resized(s) => {
                 self.renderer.handle_resize(s.width, s.height);
-            }
-            WindowEvent::MouseInput {
-                device_id,
-                state,
-                button,
-            } => {
-                trace!("mouse input: {:#?}", button);
             }
             WindowEvent::CloseRequested => {
                 event_loop.exit();

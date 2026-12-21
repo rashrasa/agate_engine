@@ -1,9 +1,13 @@
 mod app;
 pub mod core;
+pub mod engine;
+pub mod entities;
 pub mod render;
 
 pub use app::App;
-pub use core::{entity::Entity, resources::Vertex, vec_buf::VecBuf};
+pub use core::{vec_buf::VecBuf, world::World};
+pub use engine::shader::Vertex;
+pub use entities::Entity;
 
 use nalgebra::{ArrayStorage, Const};
 

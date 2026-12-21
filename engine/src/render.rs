@@ -3,17 +3,22 @@
 use std::sync::Arc;
 
 use wgpu::{
-    Adapter, BlendState, ColorWrites, CommandEncoderDescriptor, CurrentSurfaceTexture, Device,
-    DeviceDescriptor, ExperimentalFeatures, Features, Instance, InstanceDescriptor, Limits,
-    MemoryHints, PowerPreference, PresentMode, Queue, RenderPipeline, RequestAdapterOptions,
-    ShaderModuleDescriptor, Surface, SurfaceConfiguration, TextureUsages, TextureViewDescriptor,
-    Trace, VertexAttribute, VertexBufferLayout, VertexFormat, VertexStepMode,
+    Adapter, BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayoutDescriptor,
+    BindGroupLayoutEntry, BindingType, BlendState, Buffer, BufferUsages, ColorWrites,
+    CommandEncoderDescriptor, CurrentSurfaceTexture, Device, DeviceDescriptor,
+    ExperimentalFeatures, Features, Instance, InstanceDescriptor, Limits, MemoryHints,
+    PowerPreference, PresentMode, Queue, RenderPipeline, RequestAdapterOptions,
+    ShaderModuleDescriptor, ShaderStages, Surface, SurfaceConfiguration, TextureUsages,
+    TextureViewDescriptor, Trace, VertexAttribute, VertexBufferLayout, VertexFormat,
+    VertexStepMode, util::DeviceExt,
 };
 use winit::window::Window;
 
-use crate::core::{
-    resources::{Resources, Vertex},
-    world::World,
+use crate::{
+    Vector3,
+    core::world::World,
+    engine::{resources::Resources, shader::Vertex},
+    entities::camera::Camera,
 };
 
 pub struct Renderer {
@@ -94,10 +99,41 @@ impl Renderer {
             source: wgpu::ShaderSource::Wgsl(include_str!("assets/main.wgsl").into()),
         });
 
+        let camera = Camera::new(Vector3::new(2.5, 0., 5.), 0.1, 1000.0, 16.0 / 9.0, 89.0);
+
+        let camera_bg_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+            label: None,
+            entries: &[BindGroupLayoutEntry {
+                binding: 0,
+                visibility: ShaderStages::VERTEX,
+                ty: BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: None,
+                },
+                count: None,
+            }],
+        });
+
+        let camera_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: None,
+            contents: bytemuck::cast_slice(&camera.generate_view_proj()),
+            usage: BufferUsages::COPY_DST | BufferUsages::UNIFORM,
+        });
+
+        let camera_bg = device.create_bind_group(&BindGroupDescriptor {
+            label: Some("Camera Bind Group"),
+            layout: &camera_bg_layout,
+            entries: &[BindGroupEntry {
+                binding: 0,
+                resource: camera_buf.as_entire_binding(),
+            }],
+        });
+
         let render_pipeline_layout =
             device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("Render Pipeline Layout"),
-                bind_group_layouts: &[],
+                bind_group_layouts: &[Some(&camera_bg_layout)],
                 immediate_size: 0,
             });
 
@@ -159,7 +195,10 @@ impl Renderer {
             surface,
             config,
             render_pipeline,
-            is_surface_configured: true,
+
+            camera,
+            camera_bg,
+            camera_buf,
         };
         self.target = Some(target);
 
@@ -181,9 +220,11 @@ impl Renderer {
     /// request another redraw.
     pub fn render(&self, world: &World) -> anyhow::Result<()> {
         if let Some(t) = &self.target {
-            if !t.is_surface_configured {
-                return Ok(());
-            }
+            self.queue.write_buffer(
+                &t.camera_buf,
+                0,
+                bytemuck::cast_slice(&t.camera.generate_view_proj()),
+            );
 
             let output = match t.surface.get_current_texture() {
                 CurrentSurfaceTexture::Success(text) => text,
@@ -236,6 +277,8 @@ impl Renderer {
                 render_pass.set_vertex_buffer(0, self.resources.vertex_slice(..));
                 render_pass
                     .set_index_buffer(self.resources.index_slice(..), wgpu::IndexFormat::Uint32);
+
+                render_pass.set_bind_group(0, &t.camera_bg, &[]);
                 render_pass.draw_indexed(0..self.resources.num_indices() as u32, 0, 0..1);
             }
 
@@ -260,6 +303,10 @@ impl Renderer {
     pub fn mesh_exists(&mut self, mesh: usize) -> bool {
         self.resources.mesh_exists(mesh)
     }
+
+    pub fn camera_mut(&mut self) -> Option<&mut Camera> {
+        self.target.as_mut().map(|t| &mut t.camera)
+    }
 }
 
 struct RenderTarget {
@@ -268,5 +315,7 @@ struct RenderTarget {
     config: SurfaceConfiguration,
     render_pipeline: RenderPipeline,
 
-    is_surface_configured: bool,
+    camera: Camera,
+    camera_buf: Buffer,
+    camera_bg: BindGroup,
 }

@@ -1,9 +1,8 @@
 use std::ops::RangeBounds;
 
-use bytemuck::{Pod, Zeroable};
 use wgpu::{BufferAddress, BufferSlice, BufferUsages, Device, Queue};
 
-use crate::VecBuf;
+use crate::{VecBuf, Vertex};
 
 /// Holds meshes, textures, uniforms, and other shared resources.
 pub struct Resources {
@@ -79,12 +78,4 @@ impl Resources {
 pub struct Mesh {
     pub start: u32,
     pub end: u32,
-}
-
-#[repr(C)]
-#[derive(Pod, Zeroable, Clone, Copy)]
-pub struct Vertex {
-    pub position: [f32; 3],
-    pub color: [f32; 3],
-    pub _padding: [f32; 2],
 }
