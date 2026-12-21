@@ -29,9 +29,10 @@ impl Resources {
     /// Fails when any index is out of the provided vertex slice bounds.
     pub fn add_mesh(&mut self, vertices: &[Vertex], indices: &[u32]) -> anyhow::Result<usize> {
         let idx_len = indices.len() as u64;
+        let n_vertices = vertices.len() as u64;
         for idx in indices {
-            if *idx as u64 > idx_len - 1 {
-                anyhow::bail!("index {idx} out of bounds for length {idx_len}");
+            if *idx as u64 > n_vertices - 1 {
+                anyhow::bail!("index {idx} out of bounds for length {n_vertices}");
             }
         }
         let idx_start = self.vertices.len();
