@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{f32::consts::PI, sync::Arc};
 
 use log::trace;
 use pollster::FutureExt;
@@ -36,6 +36,8 @@ impl App {
         if !self.renderer.mesh_exists(entity.mesh()) {
             anyhow::bail!("Mesh id {} is not valid", entity.mesh())
         }
+
+        self.renderer.add_instance(entity.model().into());
 
         self.world.add_entity(entity)
     }
@@ -102,6 +104,26 @@ impl ApplicationHandler for App {
                         KeyCode::KeyA => {
                             if let Some(c) = self.renderer.camera_mut() {
                                 c.right(-1.0);
+                            }
+                        }
+                        KeyCode::Space => {
+                            if let Some(c) = self.renderer.camera_mut() {
+                                c.up(1.0);
+                            }
+                        }
+                        KeyCode::ShiftLeft => {
+                            if let Some(c) = self.renderer.camera_mut() {
+                                c.up(-1.0);
+                            }
+                        }
+                        KeyCode::KeyQ => {
+                            if let Some(c) = self.renderer.camera_mut() {
+                                c.look_left(10.0 * PI / 180.0);
+                            }
+                        }
+                        KeyCode::KeyE => {
+                            if let Some(c) = self.renderer.camera_mut() {
+                                c.look_left(-10.0 * PI / 180.0);
                             }
                         }
                         _ => {}

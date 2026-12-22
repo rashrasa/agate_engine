@@ -1,4 +1,4 @@
-use crate::Entity;
+use crate::{Entity, VecBuf};
 
 pub struct World {
     instances: Vec<Entity>,

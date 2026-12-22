@@ -3,6 +3,13 @@ struct VertexInput {
     @location(1) color: vec3<f32>,
 }
 
+struct Instance {
+    @location(2) x: vec4<f32>,
+    @location(3) y: vec4<f32>,
+    @location(4) z: vec4<f32>,
+    @location(5) w: vec4<f32>,
+}
+
 struct Camera {
     view_proj: mat4x4<f32>,
 }
@@ -16,10 +23,17 @@ struct VertexOutput {
 }
 
 @vertex
-fn vs_main(in: VertexInput) -> VertexOutput {
+fn vs_main(vert: VertexInput, inst: Instance) -> VertexOutput {
     var out: VertexOutput;
-    out.clip_position = camera.view_proj * vec4(in.position, 1.0);
-    out.color = vec4(in.color, 1.0);
+
+    let model = mat4x4(
+            inst.x,
+            inst.y,
+            inst.z,
+            inst.w,
+        );
+    out.clip_position = camera.view_proj * model * vec4<f32>(vert.position, 1.0);
+    out.color = vec4(vert.color, 1.0);
     return out;
 }
 

@@ -15,7 +15,7 @@ use wgpu::{
 use winit::window::Window;
 
 use crate::{
-    Vector3,
+    Float, Vector3,
     core::world::World,
     engine::{resources::Resources, shader::Vertex},
     entities::camera::Camera,
@@ -99,7 +99,7 @@ impl Renderer {
             source: wgpu::ShaderSource::Wgsl(include_str!("assets/main.wgsl").into()),
         });
 
-        let camera = Camera::new(Vector3::new(2.5, 0., 5.), 0.1, 1000.0, 16.0 / 9.0, 89.0);
+        let camera = Camera::new(Vector3::new(-8.5, 2., 1.), 0.1, 1000.0, 16.0 / 9.0, 89.0);
 
         let camera_bg_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: None,
@@ -143,22 +143,50 @@ impl Renderer {
             vertex: wgpu::VertexState {
                 module: &shader,
                 entry_point: Some("vs_main"),
-                buffers: &[VertexBufferLayout {
-                    array_stride: size_of::<Vertex>() as u64,
-                    step_mode: VertexStepMode::Vertex,
-                    attributes: &[
-                        VertexAttribute {
-                            format: VertexFormat::Float32x3,
-                            offset: 0,
-                            shader_location: 0,
-                        },
-                        VertexAttribute {
-                            format: VertexFormat::Float32x3,
-                            offset: size_of::<[f32; 3]>() as u64,
-                            shader_location: 1,
-                        },
-                    ],
-                }],
+                buffers: &[
+                    VertexBufferLayout {
+                        array_stride: size_of::<Vertex>() as u64,
+                        step_mode: VertexStepMode::Vertex,
+                        attributes: &[
+                            VertexAttribute {
+                                format: VertexFormat::Float32x3,
+                                offset: 0,
+                                shader_location: 0,
+                            },
+                            VertexAttribute {
+                                format: VertexFormat::Float32x3,
+                                offset: size_of::<[f32; 3]>() as u64,
+                                shader_location: 1,
+                            },
+                        ],
+                    },
+                    VertexBufferLayout {
+                        array_stride: size_of::<[[f32; 4]; 4]>() as u64,
+                        step_mode: VertexStepMode::Instance,
+                        attributes: &[
+                            VertexAttribute {
+                                format: VertexFormat::Float32x4,
+                                offset: 0,
+                                shader_location: 2,
+                            },
+                            VertexAttribute {
+                                format: VertexFormat::Float32x4,
+                                offset: size_of::<[f32; 4]>() as u64,
+                                shader_location: 3,
+                            },
+                            VertexAttribute {
+                                format: VertexFormat::Float32x4,
+                                offset: 2 * size_of::<[f32; 4]>() as u64,
+                                shader_location: 4,
+                            },
+                            VertexAttribute {
+                                format: VertexFormat::Float32x4,
+                                offset: 3 * size_of::<[f32; 4]>() as u64,
+                                shader_location: 5,
+                            },
+                        ],
+                    },
+                ],
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
             },
             fragment: Some(wgpu::FragmentState {
@@ -275,11 +303,16 @@ impl Renderer {
 
                 render_pass.set_pipeline(&t.render_pipeline);
                 render_pass.set_vertex_buffer(0, self.resources.vertex_slice(..));
+                render_pass.set_vertex_buffer(1, self.resources.instance_slice(..));
                 render_pass
                     .set_index_buffer(self.resources.index_slice(..), wgpu::IndexFormat::Uint32);
 
                 render_pass.set_bind_group(0, &t.camera_bg, &[]);
-                render_pass.draw_indexed(0..self.resources.num_indices() as u32, 0, 0..1);
+                render_pass.draw_indexed(
+                    0..self.resources.num_indices() as u32,
+                    0,
+                    0..self.resources.num_instances() as u32,
+                );
             }
 
             self.queue.submit(std::iter::once(encoder.finish()));
@@ -298,6 +331,10 @@ impl Renderer {
 
     pub fn add_mesh(&mut self, vertices: &[Vertex], indices: &[u32]) -> anyhow::Result<usize> {
         self.resources.add_mesh(vertices, indices)
+    }
+
+    pub fn add_instance(&mut self, instance: [[f32; 4]; 4]) {
+        self.resources.add_instance(instance);
     }
 
     pub fn mesh_exists(&mut self, mesh: usize) -> bool {

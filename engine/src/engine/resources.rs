@@ -8,6 +8,8 @@ use crate::{VecBuf, Vertex};
 pub struct Resources {
     vertices: VecBuf<Vertex>,
     indices: VecBuf<u32>,
+    instances: VecBuf<[[f32; 4]; 4]>,
+
     meshes: Vec<Mesh>,
 }
 
@@ -15,10 +17,12 @@ impl Resources {
     pub fn new(device: &Device, queue: &Queue) -> Self {
         let vertices = VecBuf::with_capacity(device, queue, 32, BufferUsages::VERTEX);
         let indices = VecBuf::with_capacity(device, queue, 32, BufferUsages::INDEX);
+        let instances = VecBuf::with_capacity(device, queue, 32, BufferUsages::VERTEX);
 
         Self {
             vertices,
             indices,
+            instances,
             meshes: Vec::new(),
         }
     }
@@ -51,6 +55,10 @@ impl Resources {
         Ok(id)
     }
 
+    pub fn add_instance(&mut self, instance: [[f32; 4]; 4]) {
+        self.instances.push(instance);
+    }
+
     pub fn mesh_exists(&mut self, mesh: usize) -> bool {
         mesh < self.meshes.len()
     }
@@ -69,8 +77,19 @@ impl Resources {
         self.indices.slice(bounds)
     }
 
+    pub fn instance_slice<S>(&self, bounds: S) -> BufferSlice<'_>
+    where
+        S: RangeBounds<BufferAddress>,
+    {
+        self.instances.slice(bounds)
+    }
+
     pub fn num_indices(&self) -> u64 {
         self.indices.len()
+    }
+
+    pub fn num_instances(&self) -> u64 {
+        self.instances.len()
     }
 }
 
