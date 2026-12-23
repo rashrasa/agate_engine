@@ -15,7 +15,7 @@ use wgpu::{
 use winit::window::Window;
 
 use crate::{
-    Float, Vector3,
+    Vector3,
     core::world::World,
     engine::{resources::Resources, shader::Vertex},
     entities::camera::Camera,

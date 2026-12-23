@@ -147,7 +147,7 @@ where
         self.resize(new_capacity);
     }
 
-    /// Creates a buffer for the purposes of and usages by VecBuf. This adds BufferUsages::COPY_SRC and BufferUsages::COPY_DST.
+    /// Creates a buffer for the purposes of and usages by VecBuf. This adds `BufferUsages::COPY_SRC` and `BufferUsages::COPY_DST`.
     fn create_buffer(device: &Device, size: u64, usage: BufferUsages) -> Buffer {
         device.create_buffer(&BufferDescriptor {
             label: None,
