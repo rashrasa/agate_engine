@@ -1,3 +1,5 @@
+use std::f32::consts::PI;
+
 use crate::{Float, Matrix, Vector};
 
 pub struct Camera {
@@ -22,25 +24,29 @@ impl Camera {
     }
 
     pub fn generate_view_proj(&self) -> [[Float; 4]; 4] {
-        let (ysin, ycos) = self.yaw.sin_cos();
         (self.projection
             * nalgebra_glm::look_at_rh(
                 &self.position,
-                &(Vector::<3>::new(ycos, self.pitch.sin(), ysin) + self.position),
+                &(self.get_current_direction() + self.position),
                 &Vector::<3>::new(0.0, 1.0, 0.0),
             ))
         .into()
     }
 
+    pub fn get_current_direction(&self) -> Vector<3> {
+        let (ysin, ycos) = self.yaw.sin_cos();
+        Vector::<3>::new(ycos, self.pitch.sin(), -ysin)
+    }
+
     pub fn forward(&mut self, dx: Float) {
         let (sin, cos) = self.yaw.sin_cos();
-        self.position += Vector::<3>::new(dx * cos, 0.0, dx * sin);
+        self.position += Vector::<3>::new(dx * cos, 0.0, -dx * sin);
         println!("position: {:?}", self.position);
     }
 
     pub fn right(&mut self, dx: Float) {
-        let (sin, cos) = self.yaw.sin_cos();
-        self.position += Vector::<3>::new(dx * sin, 0.0, dx * cos);
+        let (sin, cos) = (self.yaw - PI / 2.0).sin_cos();
+        self.position += Vector::<3>::new(dx * cos, 0.0, -dx * sin);
         println!("position: {:?}", self.position);
     }
 
@@ -51,5 +57,7 @@ impl Camera {
 
     pub fn look_left(&mut self, dtheta: Float) {
         self.yaw += dtheta;
+
+        println!("direction: {:?}", self.get_current_direction());
     }
 }
