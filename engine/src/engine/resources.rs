@@ -1,29 +1,32 @@
 use std::ops::RangeBounds;
 
-use wgpu::{BufferAddress, BufferSlice, BufferUsages, Device, Queue};
+use wgpu::{Buffer, BufferAddress, BufferSlice, BufferUsages, Device, Queue, util::DeviceExt};
 
 use crate::{VecBuf, Vertex};
 
+#[derive(Debug)]
+pub struct Mesh {
+    vertices: Buffer,
+    indices: Buffer,
+    num_indices: usize,
+    instances: VecBuf<[[f32; 4]; 4]>,
+}
+
 /// Holds meshes, textures, uniforms, and other shared resources.
 pub struct Resources {
-    vertices: VecBuf<Vertex>,
-    indices: VecBuf<u32>,
-    instances: VecBuf<[[f32; 4]; 4]>,
-
     meshes: Vec<Mesh>,
+
+    // external
+    device: Device,
+    queue: Queue,
 }
 
 impl Resources {
     pub fn new(device: &Device, queue: &Queue) -> Self {
-        let vertices = VecBuf::with_capacity(device, queue, 32, BufferUsages::VERTEX);
-        let indices = VecBuf::with_capacity(device, queue, 32, BufferUsages::INDEX);
-        let instances = VecBuf::with_capacity(device, queue, 32, BufferUsages::VERTEX);
-
         Self {
-            vertices,
-            indices,
-            instances,
             meshes: Vec::new(),
+            device: device.clone(),
+            queue: queue.clone(),
         }
     }
 
@@ -31,70 +34,74 @@ impl Resources {
     ///
     /// Fails when any index is out of the provided vertex slice bounds.
     pub fn add_mesh(&mut self, vertices: &[Vertex], indices: &[u32]) -> anyhow::Result<usize> {
-        let idx_len = indices.len() as u64;
-        let n_vertices = vertices.len() as u64;
-        for idx in indices {
-            if *idx as u64 > n_vertices - 1 {
-                anyhow::bail!("index {idx} out of bounds for length {n_vertices}");
-            }
-        }
-        let idx_start = self.vertices.len();
-        let idx_end = idx_start + idx_len;
+        let instances = VecBuf::with_capacity(&self.device, &self.queue, 32, BufferUsages::VERTEX);
 
-        self.vertices.extend(vertices);
+        let vertices = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: None,
+                contents: bytemuck::cast_slice(&vertices),
+                usage: BufferUsages::VERTEX,
+            });
 
-        let mapped_indices: Box<[u32]> = indices.iter().map(|i| *i + idx_start as u32).collect();
-        self.indices.extend(&mapped_indices);
+        let num_indices = indices.len();
+        let indices = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: None,
+                contents: bytemuck::cast_slice(&indices),
+                usage: BufferUsages::INDEX,
+            });
 
         let id = self.meshes.len();
         self.meshes.push(Mesh {
-            start: idx_start as u32,
-            end: idx_end as u32,
+            vertices,
+            indices,
+            num_indices,
+            instances,
         });
 
         Ok(id)
     }
 
-    pub fn add_instance(&mut self, instance: [[f32; 4]; 4]) {
-        self.instances.push(instance);
+    pub fn add_instance(&mut self, mesh: usize, instance: [[f32; 4]; 4]) {
+        self.meshes[mesh].instances.push(instance);
+    }
+
+    pub fn mesh_ids(&self) -> impl Iterator<Item = usize> {
+        0..self.meshes.len()
     }
 
     pub fn mesh_exists(&mut self, mesh: usize) -> bool {
         mesh < self.meshes.len()
     }
 
-    pub fn vertex_slice<S>(&self, bounds: S) -> BufferSlice<'_>
+    pub fn vertex_slice<S>(&self, mesh: usize, bounds: S) -> BufferSlice<'_>
     where
         S: RangeBounds<BufferAddress>,
     {
-        self.vertices.slice(bounds)
+        self.meshes[mesh].vertices.slice(bounds)
     }
 
-    pub fn index_slice<S>(&self, bounds: S) -> BufferSlice<'_>
+    pub fn index_slice<S>(&self, mesh: usize, bounds: S) -> BufferSlice<'_>
     where
         S: RangeBounds<BufferAddress>,
     {
-        self.indices.slice(bounds)
+        self.meshes[mesh].indices.slice(bounds)
     }
 
-    pub fn instance_slice<S>(&self, bounds: S) -> BufferSlice<'_>
+    pub fn instance_slice<S>(&self, mesh: usize, bounds: S) -> BufferSlice<'_>
     where
         S: RangeBounds<BufferAddress>,
     {
-        self.instances.slice(bounds)
+        self.meshes[mesh].instances.slice(bounds)
     }
 
-    pub fn num_indices(&self) -> u64 {
-        self.indices.len()
+    pub fn num_indices(&self, mesh: usize) -> u64 {
+        self.meshes[mesh].num_indices as u64
     }
 
-    pub fn num_instances(&self) -> u64 {
-        self.instances.len()
+    pub fn num_instances(&self, mesh: usize) -> u64 {
+        self.meshes[mesh].instances.len()
     }
-}
-
-#[derive(Debug, Clone, Copy)]
-pub struct Mesh {
-    pub start: u32,
-    pub end: u32,
 }

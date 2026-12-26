@@ -33,11 +33,12 @@ impl App {
     }
 
     pub fn add_entity(&mut self, entity: Entity) -> anyhow::Result<usize> {
-        if !self.renderer.mesh_exists(entity.mesh()) {
-            anyhow::bail!("Mesh id {} is not valid", entity.mesh())
+        let mesh = entity.mesh();
+        if !self.renderer.mesh_exists(mesh) {
+            anyhow::bail!("Mesh id {} is not valid", mesh)
         }
 
-        self.renderer.add_instance(entity.model().into());
+        self.renderer.add_instance(mesh, entity.model().into());
 
         self.world.add_entity(entity)
     }

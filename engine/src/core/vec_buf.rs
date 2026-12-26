@@ -7,6 +7,7 @@ use wgpu::{
 };
 
 /// T must have a size which is a multiple of 4.
+#[derive(Debug)]
 pub struct VecBuf<T> {
     len: u64,
     cap: u64,

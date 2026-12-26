@@ -302,17 +302,22 @@ impl Renderer {
                 });
 
                 render_pass.set_pipeline(&t.render_pipeline);
-                render_pass.set_vertex_buffer(0, self.resources.vertex_slice(..));
-                render_pass.set_vertex_buffer(1, self.resources.instance_slice(..));
-                render_pass
-                    .set_index_buffer(self.resources.index_slice(..), wgpu::IndexFormat::Uint32);
 
-                render_pass.set_bind_group(0, &t.camera_bg, &[]);
-                render_pass.draw_indexed(
-                    0..self.resources.num_indices() as u32,
-                    0,
-                    0..self.resources.num_instances() as u32,
-                );
+                for mesh in self.resources.mesh_ids() {
+                    render_pass.set_vertex_buffer(0, self.resources.vertex_slice(mesh, ..));
+                    render_pass.set_vertex_buffer(1, self.resources.instance_slice(mesh, ..));
+                    render_pass.set_index_buffer(
+                        self.resources.index_slice(mesh, ..),
+                        wgpu::IndexFormat::Uint32,
+                    );
+
+                    render_pass.set_bind_group(0, &t.camera_bg, &[]);
+                    render_pass.draw_indexed(
+                        0..self.resources.num_indices(mesh) as u32,
+                        0,
+                        0..self.resources.num_instances(mesh) as u32,
+                    );
+                }
             }
 
             self.queue.submit(std::iter::once(encoder.finish()));
@@ -333,8 +338,8 @@ impl Renderer {
         self.resources.add_mesh(vertices, indices)
     }
 
-    pub fn add_instance(&mut self, instance: [[f32; 4]; 4]) {
-        self.resources.add_instance(instance);
+    pub fn add_instance(&mut self, mesh: usize, instance: [[f32; 4]; 4]) {
+        self.resources.add_instance(mesh, instance);
     }
 
     pub fn mesh_exists(&mut self, mesh: usize) -> bool {
