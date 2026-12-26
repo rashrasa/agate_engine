@@ -50,48 +50,38 @@ impl App {
 
     fn update(&mut self, dt: Float) {
         if let Some(c) = self.renderer.camera_mut() {
-            let mut v_fwd = 0.0;
-            let mut v_right = 0.0;
-            let mut v_up = 0.0;
-            let mut w_left = 0.0;
-
             if self.input.is_pressed(&KeyCode::KeyW) && !self.input.is_pressed(&KeyCode::KeyS) {
-                v_fwd += Self::CAMERA_SPEED;
+                c.forward(dt * Self::CAMERA_SPEED);
             }
 
             if !self.input.is_pressed(&KeyCode::KeyW) && self.input.is_pressed(&KeyCode::KeyS) {
-                v_fwd += -Self::CAMERA_SPEED;
+                c.forward(dt * -Self::CAMERA_SPEED);
             }
 
             if !self.input.is_pressed(&KeyCode::KeyA) && self.input.is_pressed(&KeyCode::KeyD) {
-                v_right += Self::CAMERA_SPEED;
+                c.right(dt * Self::CAMERA_SPEED);
             }
 
             if self.input.is_pressed(&KeyCode::KeyA) && !self.input.is_pressed(&KeyCode::KeyD) {
-                v_right += -Self::CAMERA_SPEED;
+                c.right(dt * -Self::CAMERA_SPEED);
             }
 
             if !self.input.is_pressed(&KeyCode::ShiftLeft) && self.input.is_pressed(&KeyCode::Space)
             {
-                v_up += Self::CAMERA_SPEED;
+                c.up(dt * Self::CAMERA_SPEED);
             }
 
             if self.input.is_pressed(&KeyCode::ShiftLeft) && !self.input.is_pressed(&KeyCode::Space)
             {
-                v_up += -Self::CAMERA_SPEED;
+                c.up(dt * -Self::CAMERA_SPEED);
             }
 
             if self.input.is_pressed(&KeyCode::KeyQ) && !self.input.is_pressed(&KeyCode::KeyE) {
-                w_left += Self::CAMERA_ANGULAR_SPEED;
+                c.look_left(dt * Self::CAMERA_ANGULAR_SPEED);
             }
             if !self.input.is_pressed(&KeyCode::KeyQ) && self.input.is_pressed(&KeyCode::KeyE) {
-                w_left += -Self::CAMERA_ANGULAR_SPEED;
+                c.look_left(dt * -Self::CAMERA_ANGULAR_SPEED);
             }
-
-            c.forward(dt * v_fwd);
-            c.right(dt * v_right);
-            c.up(dt * v_up);
-            c.look_left(dt * w_left);
         }
     }
 }
