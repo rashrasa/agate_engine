@@ -6,7 +6,10 @@ use wgpu::{
     CommandEncoderDescriptor, Device, Queue,
 };
 
-/// T must have a size which is a multiple of 4.
+/// Dynamically sized GPU buffer. T must have a size which is a multiple of 4.
+///
+/// Adding elements requires an exclusive reference, but writing to the buffer doesn't.
+/// Ideally, add all necessary elements at the start then write to the same locations.
 #[derive(Debug)]
 pub struct VecBuf<T> {
     len: u64,
@@ -108,6 +111,11 @@ where
         self.extend(&[value]);
     }
 
+    pub fn write(&self, offset: u64, data: &[T]) {
+        self.queue
+            .write_buffer(&self.buffer, offset, bytemuck::cast_slice(data));
+    }
+
     pub fn extend(&mut self, values: &[T]) {
         let n = values.len() as u64;
         if self.len + n > self.cap {
@@ -119,8 +127,6 @@ where
             bytemuck::cast_slice(values),
         );
 
-        // TODO: Check if needs to be called exactly here
-        self.queue.submit([]);
         self.len += n;
     }
 
@@ -156,6 +162,10 @@ where
             usage: usage | BufferUsages::COPY_DST | BufferUsages::COPY_SRC,
             mapped_at_creation: false,
         })
+    }
+
+    pub fn buffer(&self) -> &Buffer {
+        &self.buffer
     }
 }
 

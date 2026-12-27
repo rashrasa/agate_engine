@@ -302,6 +302,14 @@ impl Renderer {
                 });
 
                 render_pass.set_pipeline(&t.render_pipeline);
+                for e in world.entities() {
+                    // TODO: get all models into one slice and have 1 write command per mesh
+                    self.queue.write_buffer(
+                        self.resources.instance_buffer(e.mesh()),
+                        size_of::<InstanceData>() as u64 * e.instance_id(),
+                        bytemuck::cast_slice(&(Into::<InstanceData>::into(e.model()))),
+                    )
+                }
 
                 for mesh in self.resources.mesh_ids() {
                     render_pass.set_vertex_buffer(0, self.resources.vertex_slice(mesh, ..));
@@ -338,8 +346,8 @@ impl Renderer {
         self.resources.add_mesh(vertices, indices)
     }
 
-    pub fn add_instance(&mut self, mesh: usize, instance: [[f32; 4]; 4]) {
-        self.resources.add_instance(mesh, instance);
+    pub fn add_instance(&mut self, mesh: usize, instance: [[f32; 4]; 4]) -> u64 {
+        self.resources.add_instance(mesh, instance)
     }
 
     pub fn mesh_exists(&mut self, mesh: usize) -> bool {

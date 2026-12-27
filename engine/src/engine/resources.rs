@@ -9,8 +9,10 @@ pub struct Mesh {
     vertices: Buffer,
     indices: Buffer,
     num_indices: usize,
-    instances: VecBuf<[[f32; 4]; 4]>,
+    instances: VecBuf<InstanceData>,
 }
+
+pub type InstanceData = [[f32; 4]; 4];
 
 /// Holds meshes, textures, uniforms, and other shared resources.
 pub struct Resources {
@@ -40,7 +42,7 @@ impl Resources {
             .device
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: None,
-                contents: bytemuck::cast_slice(&vertices),
+                contents: bytemuck::cast_slice(vertices),
                 usage: BufferUsages::VERTEX,
             });
 
@@ -49,7 +51,7 @@ impl Resources {
             .device
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: None,
-                contents: bytemuck::cast_slice(&indices),
+                contents: bytemuck::cast_slice(indices),
                 usage: BufferUsages::INDEX,
             });
 
@@ -64,8 +66,14 @@ impl Resources {
         Ok(id)
     }
 
-    pub fn add_instance(&mut self, mesh: usize, instance: [[f32; 4]; 4]) {
+    pub fn add_instance(&mut self, mesh: usize, instance: [[f32; 4]; 4]) -> u64 {
+        let id = self.meshes[mesh].instances.len();
         self.meshes[mesh].instances.push(instance);
+        id
+    }
+
+    pub fn num_meshes(&self) -> usize {
+        self.meshes.len()
     }
 
     pub fn mesh_ids(&self) -> impl Iterator<Item = usize> {
@@ -95,6 +103,10 @@ impl Resources {
         S: RangeBounds<BufferAddress>,
     {
         self.meshes[mesh].instances.slice(bounds)
+    }
+
+    pub fn instance_buffer(&self, mesh: usize) -> &Buffer {
+        self.meshes[mesh].instances.buffer()
     }
 
     pub fn num_indices(&self, mesh: usize) -> u64 {

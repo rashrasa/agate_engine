@@ -32,13 +32,14 @@ impl App {
         self.renderer.add_mesh(vertices, indices)
     }
 
-    pub fn add_entity(&mut self, entity: Entity) -> anyhow::Result<usize> {
+    pub fn add_entity(&mut self, mut entity: Entity) -> anyhow::Result<usize> {
         let mesh = entity.mesh();
         if !self.renderer.mesh_exists(mesh) {
             anyhow::bail!("Mesh id {} is not valid", mesh)
         }
 
-        self.renderer.add_instance(mesh, entity.model().into());
+        let instance_id = self.renderer.add_instance(mesh, entity.model().into());
+        entity.store_instance_id(instance_id);
 
         self.world.add_entity(entity)
     }
@@ -50,6 +51,13 @@ impl App {
     }
 
     fn update(&mut self, dt: Float) {
+        self.update_camera(dt);
+        for e in self.world.entities_mut() {
+            e.tick(dt);
+        }
+    }
+
+    fn update_camera(&mut self, dt: Float) {
         if let Some(c) = self.renderer.camera_mut() {
             if self.input.is_pressed(&KeyCode::KeyW) && !self.input.is_pressed(&KeyCode::KeyS) {
                 c.forward(dt * Self::CAMERA_SPEED);
