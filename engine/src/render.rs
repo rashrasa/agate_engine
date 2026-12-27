@@ -361,12 +361,14 @@ impl Renderer {
                 });
 
                 render_pass.set_pipeline(&t.render_pipeline);
-                for e in world.entities() {
-                    // TODO: get all models into one slice and have 1 write command per mesh
+                for (mesh_id, entities) in world.entities_meshes() {
+                    let models = entities
+                        .map(|e| e.model().into())
+                        .collect::<Box<[InstanceData]>>();
                     self.queue.write_buffer(
-                        self.resources.instance_buffer(e.mesh()),
-                        size_of::<InstanceData>() as u64 * e.instance_id(),
-                        bytemuck::cast_slice(&(Into::<InstanceData>::into(e.model()))),
+                        self.resources.instance_buffer(mesh_id),
+                        0,
+                        bytemuck::cast_slice(&models),
                     )
                 }
 
