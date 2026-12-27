@@ -3,21 +3,26 @@
 use std::sync::Arc;
 
 use wgpu::{
-    Adapter, BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayoutDescriptor,
-    BindGroupLayoutEntry, BindingType, BlendState, Buffer, BufferUsages, ColorWrites,
-    CommandEncoderDescriptor, CurrentSurfaceTexture, Device, DeviceDescriptor,
-    ExperimentalFeatures, Features, Instance, InstanceDescriptor, Limits, MemoryHints,
-    PowerPreference, PresentMode, Queue, RenderPipeline, RequestAdapterOptions,
-    ShaderModuleDescriptor, ShaderStages, Surface, SurfaceConfiguration, TextureUsages,
-    TextureViewDescriptor, Trace, VertexAttribute, VertexBufferLayout, VertexFormat,
-    VertexStepMode, util::DeviceExt,
+    Adapter, AddressMode, BindGroup, BindGroupDescriptor, BindGroupEntry,
+    BindGroupLayoutDescriptor, BindGroupLayoutEntry, BindingType, BlendState, Buffer, BufferUsages,
+    ColorWrites, CommandEncoderDescriptor, CompareFunction, CurrentSurfaceTexture, DepthBiasState,
+    DepthStencilState, Device, DeviceDescriptor, ExperimentalFeatures, Extent3d, Features,
+    FilterMode, Instance, InstanceDescriptor, Limits, MemoryHints, MipmapFilterMode, Operations,
+    PowerPreference, PresentMode, Queue, RenderPassDepthStencilAttachment, RenderPipeline,
+    RequestAdapterOptions, Sampler, SamplerDescriptor, ShaderModuleDescriptor, ShaderStages,
+    StencilState, Surface, SurfaceConfiguration, Texture, TextureDescriptor, TextureDimension,
+    TextureFormat, TextureUsages, TextureView, TextureViewDescriptor, Trace, VertexAttribute,
+    VertexBufferLayout, VertexFormat, VertexStepMode, util::DeviceExt,
 };
 use winit::window::Window;
 
 use crate::{
     Vector3,
     core::world::World,
-    engine::{resources::Resources, shader::Vertex},
+    engine::{
+        resources::{InstanceData, Resources},
+        shader::Vertex,
+    },
     entities::camera::Camera,
 };
 
@@ -208,7 +213,13 @@ impl Renderer {
                 polygon_mode: wgpu::PolygonMode::Fill,
                 conservative: false,
             },
-            depth_stencil: None,
+            depth_stencil: Some(DepthStencilState {
+                format: TextureFormat::Depth32Float,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(CompareFunction::Less),
+                stencil: StencilState::default(),
+                bias: DepthBiasState::default(),
+            }),
             multisample: wgpu::MultisampleState {
                 count: 1,
                 mask: !0,
@@ -217,6 +228,8 @@ impl Renderer {
             multiview_mask: None,
             cache: None,
         });
+
+        let depth = Self::create_depth_texture(device, &config);
 
         let target = RenderTarget {
             window,
@@ -227,6 +240,8 @@ impl Renderer {
             camera,
             camera_bg,
             camera_buf,
+
+            depth,
         };
         self.target = Some(target);
 
@@ -241,7 +256,44 @@ impl Renderer {
             target.config.width = width;
             target.config.height = height;
             target.surface.configure(&self.device, &target.config);
+            target.depth = Self::create_depth_texture(&self.device, &target.config);
         }
+    }
+
+    pub fn create_depth_texture(
+        device: &Device,
+        config: &SurfaceConfiguration,
+    ) -> (Texture, TextureView, Sampler) {
+        let texture = device.create_texture(&TextureDescriptor {
+            label: None,
+            size: Extent3d {
+                width: config.width.max(1),
+                height: config.height.max(1),
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format: TextureFormat::Depth32Float,
+            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+
+        let view = texture.create_view(&TextureViewDescriptor::default());
+        let sampler = device.create_sampler(&SamplerDescriptor {
+            address_mode_u: AddressMode::ClampToEdge,
+            address_mode_v: AddressMode::ClampToEdge,
+            address_mode_w: AddressMode::ClampToEdge,
+            mag_filter: FilterMode::Linear,
+            min_filter: FilterMode::Linear,
+            mipmap_filter: MipmapFilterMode::Nearest,
+            compare: Some(CompareFunction::Less),
+            lod_min_clamp: 0.0,
+            lod_max_clamp: 100.0,
+            ..Default::default()
+        });
+
+        (texture, view, sampler)
     }
 
     /// Renders to the current render target once. Does not
@@ -295,7 +347,14 @@ impl Renderer {
                             store: wgpu::StoreOp::Store,
                         },
                     })],
-                    depth_stencil_attachment: None,
+                    depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                        view: &t.depth.1,
+                        depth_ops: Some(Operations {
+                            load: wgpu::LoadOp::Clear(1.0),
+                            store: wgpu::StoreOp::Store,
+                        }),
+                        stencil_ops: None,
+                    }),
                     timestamp_writes: None,
                     occlusion_query_set: None,
                     multiview_mask: None,
@@ -368,4 +427,6 @@ struct RenderTarget {
     camera: Camera,
     camera_buf: Buffer,
     camera_bg: BindGroup,
+
+    depth: (Texture, TextureView, Sampler),
 }
