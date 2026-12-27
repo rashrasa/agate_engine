@@ -1,4 +1,4 @@
-use std::{f32::consts::PI, sync::Arc};
+use std::{f32::consts::PI, sync::Arc, time::Instant};
 
 use pollster::FutureExt;
 use winit::{
@@ -13,11 +13,15 @@ pub struct App {
     world: World,
     input: InputController,
     started: bool,
+    num_frames: u64,
+    num_prints: u64,
+    start: Instant,
+    last: Instant,
 }
 
 impl App {
-    const CAMERA_SPEED: f32 = 8.0;
-    const CAMERA_ANGULAR_SPEED: f32 = 60.0 / 180.0 * PI;
+    const CAMERA_SPEED: f32 = 20.0;
+    const CAMERA_ANGULAR_SPEED: f32 = 2.0 * PI;
 
     pub fn new() -> Self {
         Self::default()
@@ -97,11 +101,16 @@ impl App {
 
 impl Default for App {
     fn default() -> Self {
+        let start = Instant::now();
         Self {
             renderer: Box::new(Renderer::new().block_on().unwrap()),
             world: World::new(),
             started: false,
             input: InputController::new(),
+            num_frames: 0,
+            num_prints: 0,
+            start,
+            last: start,
         }
     }
 }
@@ -140,9 +149,23 @@ impl ApplicationHandler for App {
                 event_loop.exit();
             }
             WindowEvent::RedrawRequested => {
-                self.update(1.0 / 240.0);
+                let now = Instant::now();
+                let dt = (now - self.last).as_secs_f32();
+                self.last = now;
+
+                self.update(dt);
                 self.renderer.render(&self.world).unwrap();
                 self.renderer.request_redraw();
+
+                let num_frames = self.num_frames;
+                self.num_frames += 1;
+                let num_prints = self.num_prints;
+                let secs_elapsed = self.start.elapsed().as_secs_f32() - num_prints as f32;
+                if secs_elapsed > 1.0 {
+                    println!("FPS: {}", num_frames as f32 / secs_elapsed);
+                    self.num_prints += 1;
+                    self.num_frames = 0;
+                }
             }
             _ => {}
         }

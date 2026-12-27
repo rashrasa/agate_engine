@@ -41,23 +41,18 @@ impl Camera {
     pub fn forward(&mut self, dx: Float) {
         let (sin, cos) = self.yaw.sin_cos();
         self.position += Vector::<3>::new(dx * cos, 0.0, -dx * sin);
-        println!("position: {:?}", self.position);
     }
 
     pub fn right(&mut self, dx: Float) {
         let (sin, cos) = (self.yaw - PI / 2.0).sin_cos();
         self.position += Vector::<3>::new(dx * cos, 0.0, -dx * sin);
-        println!("position: {:?}", self.position);
     }
 
     pub fn up(&mut self, dx: Float) {
         self.position += Vector::<3>::new(0.0, dx, 0.0);
-        println!("position: {:?}", self.position);
     }
 
     pub fn look_left(&mut self, dtheta: Float) {
         self.yaw += dtheta;
-
-        println!("direction: {:?}", self.get_current_direction());
     }
 }
