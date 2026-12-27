@@ -16,8 +16,8 @@ pub struct App {
 }
 
 impl App {
-    const CAMERA_SPEED: f32 = 1.0;
-    const CAMERA_ANGULAR_SPEED: f32 = 10.0 / 180.0 * PI;
+    const CAMERA_SPEED: f32 = 8.0;
+    const CAMERA_ANGULAR_SPEED: f32 = 60.0 / 180.0 * PI;
 
     pub fn new() -> Self {
         Self::default()

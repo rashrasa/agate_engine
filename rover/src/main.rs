@@ -105,14 +105,28 @@ fn main() {
         )
         .unwrap();
 
-    app.add_entity(Entity::new(Vector3::new(-2., 0., -2.), mesh_cube))
+    for d in 1..4 {
+        app.add_entity(Entity::new(
+            Vector3::new(-d as f32, 0., -d as f32),
+            mesh_cube,
+        ))
         .unwrap();
-    app.add_entity(Entity::new(Vector3::new(2., 0., 2.), mesh_pyramid))
+        app.add_entity(Entity::new(
+            Vector3::new(d as f32, 0., d as f32),
+            mesh_pyramid,
+        ))
         .unwrap();
-    app.add_entity(Entity::new(Vector3::new(2., 0., -2.), mesh_cube))
+        app.add_entity(Entity::new(
+            Vector3::new(d as f32, 0., -d as f32),
+            mesh_cube,
+        ))
         .unwrap();
-    app.add_entity(Entity::new(Vector3::new(-2., 0., 2.), mesh_pyramid))
+        app.add_entity(Entity::new(
+            Vector3::new(-d as f32, 0., d as f32),
+            mesh_pyramid,
+        ))
         .unwrap();
+    }
 
     app.run().unwrap();
 }

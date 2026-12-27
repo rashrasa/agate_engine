@@ -1,7 +1,5 @@
 pub mod camera;
 
-use std::f32::consts::PI;
-
 use nalgebra::UnitQuaternion;
 
 use crate::{Float, Matrix, Vector};
@@ -12,7 +10,6 @@ pub struct Entity {
     scale: Vector<4>,
 
     t: Float,
-    seed: Float,
 
     mesh: usize,
     instance: u64,
@@ -20,14 +17,12 @@ pub struct Entity {
 
 impl Entity {
     pub fn new(position: Vector<3>, mesh: usize) -> Self {
-        let seed = rand::random::<Float>() + 2.0;
-        let t = seed * PI * 2.0;
         Self {
             position,
             rotation: UnitQuaternion::identity(),
             scale: Vector::<4>::new(1.0, 1.0, 1.0, 1.0),
-            t,
-            seed,
+            t: 0.0,
+
             mesh,
 
             // TODO: Invalid state at creation, find better solution
@@ -37,13 +32,8 @@ impl Entity {
 
     pub fn tick(&mut self, dt: Float) {
         self.t += dt;
-        self.position = Vector::<3>::new(
-            self.t.cos() * self.seed,
-            self.position.y,
-            -self.t.sin() * self.seed,
-        );
         self.rotation = UnitQuaternion::from_euler_angles(
-            (self.t / 6.0).sin(),
+            (self.t / 5.0).sin(),
             (self.t / 3.0).sin(),
             (self.t / 2.0).sin(),
         );
