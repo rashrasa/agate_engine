@@ -23,8 +23,9 @@ impl World {
         self.entities.values().flatten()
     }
 
-    pub fn entities_meshes(&self) -> impl Iterator<Item = (usize, impl Iterator<Item = &Entity>)> {
-        self.entities.iter().map(|(k, v)| (*k, v.iter()))
+    /// mesh_id, entities
+    pub fn entities_meshes(&self) -> impl Iterator<Item = (usize, &[Entity])> {
+        self.entities.iter().map(|(k, v)| (*k, &v[..]))
     }
 
     pub fn entities_mut(&mut self) -> impl Iterator<Item = &mut Entity> {

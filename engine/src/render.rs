@@ -1,6 +1,6 @@
 // TODO: give wgpu structs debug labels
 
-use std::sync::Arc;
+use std::{num::NonZero, sync::Arc};
 
 use wgpu::{
     Adapter, AddressMode, BindGroup, BindGroupDescriptor, BindGroupEntry,
@@ -362,14 +362,28 @@ impl Renderer {
 
                 render_pass.set_pipeline(&t.render_pipeline);
                 for (mesh_id, entities) in world.entities_meshes() {
-                    let models = entities
-                        .map(|e| e.model().into())
-                        .collect::<Box<[InstanceData]>>();
-                    self.queue.write_buffer(
-                        self.resources.instance_buffer(mesh_id),
-                        0,
-                        bytemuck::cast_slice(&models),
-                    )
+                    let n_entities = entities.len();
+
+                    if n_entities == 0 {
+                        continue;
+                    }
+
+                    let mut view = self
+                        .queue
+                        .write_buffer_with(
+                            self.resources.instance_buffer(mesh_id),
+                            0,
+                            NonZero::new((n_entities * size_of::<InstanceData>()) as u64).unwrap(),
+                        )
+                        .unwrap();
+
+                    for (i, e) in entities.iter().enumerate() {
+                        let instance: InstanceData = e.model().into();
+                        view.slice(
+                            (i * size_of::<InstanceData>())..((i + 1) * size_of::<InstanceData>()),
+                        )
+                        .copy_from_slice(bytemuck::cast_slice(&instance));
+                    }
                 }
 
                 for mesh in self.resources.mesh_ids() {
@@ -432,3 +446,5 @@ struct RenderTarget {
 
     depth: (Texture, TextureView, Sampler),
 }
+
+static_assertions::const_assert!(size_of::<InstanceData>() > 0);
