@@ -24,16 +24,21 @@ pub enum Integrator {
 }
 
 impl Integrator {
-    pub fn integrate<const N: usize>(&self, dt: Float, y: &mut Vector<N>, dy: &Vector<N>) {
+    pub fn integrate<const N: usize>(
+        &self,
+        dt: Float,
+        y: &mut Vector<N>,
+        f: impl Fn(&Vector<N>) -> Vector<N>,
+    ) {
         match self {
             Integrator::Euler => {
-                *y += dy * dt;
+                *y += f(y) * dt;
             }
             Integrator::RK4 => {
-                let k1 = dy;
-                let k2 = dy + dt / 2.0 * k1;
-                let k3 = dy + dt / 2.0 * k2;
-                let k4 = dy + dt * k3;
+                let k1 = f(y);
+                let k2 = f(&(*y + dt / 2.0 * k1));
+                let k3 = f(&(*y + dt / 2.0 * k2));
+                let k4 = f(&(*y + dt * k3));
                 *y += (k1 + 2.0 * k2 + 2.0 * k3 + k4) / 6.0 * dt
             }
         }
