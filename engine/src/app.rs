@@ -1,6 +1,7 @@
 use std::{f32::consts::PI, sync::Arc, time::Instant};
 
 use pollster::FutureExt;
+use rayon::iter::ParallelIterator;
 use winit::{
     application::ApplicationHandler, event::WindowEvent, event_loop::EventLoop, keyboard::KeyCode,
     window::WindowAttributes,
@@ -56,9 +57,7 @@ impl App {
 
     fn update(&mut self, dt: Float) {
         self.update_camera(dt);
-        for e in self.world.entities_mut() {
-            e.tick(dt);
-        }
+        self.world.par_entities_mut().for_each(|e| e.tick(dt));
     }
 
     fn update_camera(&mut self, dt: Float) {

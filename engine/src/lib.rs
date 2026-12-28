@@ -1,4 +1,5 @@
 #![feature(test)]
+#![recursion_limit = "256"]
 extern crate test;
 
 mod app;

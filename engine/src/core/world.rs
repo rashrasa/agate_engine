@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 
+use rayon::iter::{IntoParallelRefIterator, IntoParallelRefMutIterator, ParallelIterator};
+
 use crate::Entity;
 
 pub struct World {
@@ -28,8 +30,16 @@ impl World {
         self.entities.iter().map(|(k, v)| (*k, &v[..]))
     }
 
+    pub fn par_entities_meshes(&self) -> impl ParallelIterator<Item = (usize, &[Entity])> {
+        self.entities.par_iter().map(|(k, v)| (*k, &v[..]))
+    }
+
     pub fn entities_mut(&mut self) -> impl Iterator<Item = &mut Entity> {
         self.entities.values_mut().flatten()
+    }
+
+    pub fn par_entities_mut(&mut self) -> impl ParallelIterator<Item = &mut Entity> {
+        self.entities.par_iter_mut().map(|(_, v)| v).flatten()
     }
 
     pub fn num_entities(&self) -> usize {
