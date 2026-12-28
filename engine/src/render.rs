@@ -378,11 +378,11 @@ impl Renderer {
                         .unwrap();
 
                     for (i, e) in entities.iter().enumerate() {
-                        let instance: InstanceData = e.model().into();
+                        let instance = e.model();
                         view.slice(
                             (i * size_of::<InstanceData>())..((i + 1) * size_of::<InstanceData>()),
                         )
-                        .copy_from_slice(bytemuck::cast_slice(&instance));
+                        .copy_from_slice(bytemuck::cast_slice(instance.as_slice()));
                     }
                 }
 
