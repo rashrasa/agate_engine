@@ -19,12 +19,8 @@ use winit::window::Window;
 use crate::{
     Vector3,
     app::Globals,
-    engine::camera::Camera,
-    engine::{
-        resources::{InstanceData, Resources},
-        shader::Vertex,
-        world::World,
-    },
+    engine::{camera::Camera, resources::Resources, world::World},
+    entities::default::{DefaultInstance, DefaultVertex},
 };
 
 pub struct Renderer {
@@ -182,7 +178,7 @@ impl Renderer {
                 entry_point: Some("vs_main"),
                 buffers: &[
                     VertexBufferLayout {
-                        array_stride: size_of::<Vertex>() as u64,
+                        array_stride: size_of::<DefaultVertex>() as u64,
                         step_mode: VertexStepMode::Vertex,
                         attributes: &[
                             VertexAttribute {
@@ -198,7 +194,7 @@ impl Renderer {
                         ],
                     },
                     VertexBufferLayout {
-                        array_stride: size_of::<InstanceData>() as u64,
+                        array_stride: size_of::<DefaultInstance>() as u64,
                         step_mode: VertexStepMode::Instance,
                         attributes: &[
                             VertexAttribute {
@@ -416,16 +412,18 @@ impl Renderer {
                         .write_buffer_with(
                             self.resources.instance_buffer(mesh_id),
                             0,
-                            NonZero::new((n_entities * size_of::<InstanceData>()) as u64).unwrap(),
+                            NonZero::new((n_entities * size_of::<DefaultInstance>()) as u64)
+                                .unwrap(),
                         )
                         .unwrap();
 
                     for (i, e) in entities.iter().enumerate() {
-                        let instance: InstanceData = e.instance();
+                        let instance: DefaultInstance = e.instance();
                         view.slice(
-                            (i * size_of::<InstanceData>())..((i + 1) * size_of::<InstanceData>()),
+                            (i * size_of::<DefaultInstance>())
+                                ..((i + 1) * size_of::<DefaultInstance>()),
                         )
-                        .copy_from_slice(bytemuck::cast_slice(instance.as_slice()));
+                        .copy_from_slice(bytemuck::cast_slice(instance.data.as_slice()));
                     }
                 }
 
@@ -461,11 +459,15 @@ impl Renderer {
         }
     }
 
-    pub fn add_mesh(&mut self, vertices: &[Vertex], indices: &[u32]) -> anyhow::Result<usize> {
+    pub fn add_mesh(
+        &mut self,
+        vertices: &[DefaultVertex],
+        indices: &[u32],
+    ) -> anyhow::Result<usize> {
         self.resources.add_mesh(vertices, indices)
     }
 
-    pub fn add_instance(&mut self, mesh: usize, instance: InstanceData) -> u64 {
+    pub fn add_instance(&mut self, mesh: usize, instance: DefaultInstance) -> u64 {
         self.resources.add_instance(mesh, instance)
     }
 
@@ -499,4 +501,4 @@ struct RenderTarget {
     globals_bg: BindGroup,
 }
 
-static_assertions::const_assert!(size_of::<InstanceData>() > 0);
+static_assertions::const_assert!(size_of::<DefaultInstance>() > 0);

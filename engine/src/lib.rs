@@ -10,8 +10,8 @@ pub mod render;
 
 pub use app::App;
 pub use core::vec_buf::VecBuf;
-pub use engine::{shader::Vertex, world::World};
-pub use entities::default::DefaultEntity;
+pub use engine::world::World;
+pub use entities::default::{DefaultEntity, DefaultInstance, DefaultVertex};
 
 use nalgebra::{ArrayStorage, Const};
 

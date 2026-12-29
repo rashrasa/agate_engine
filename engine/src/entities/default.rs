@@ -1,6 +1,7 @@
+use bytemuck::{Pod, Zeroable};
 use nalgebra::UnitQuaternion;
 
-use crate::{Float, Matrix, Vector, engine::resources::InstanceData};
+use crate::{Float, Matrix, Vector};
 
 pub struct DefaultEntity {
     position: Vector<3>,
@@ -63,7 +64,7 @@ impl DefaultEntity {
         model
     }
 
-    pub fn instance(&self) -> InstanceData {
+    pub fn instance(&self) -> DefaultInstance {
         let model = self.model();
         let instance: [[f32; 4]; 5] = [
             model.column(0).into(),
@@ -72,7 +73,7 @@ impl DefaultEntity {
             model.column(3).into(),
             self.velocity().to_homogeneous().into(),
         ];
-        instance
+        DefaultInstance { data: instance }
     }
 
     pub fn velocity(&self) -> &Vector<3> {
@@ -91,4 +92,18 @@ impl DefaultEntity {
     pub fn store_instance_id(&mut self, instance_id: u64) {
         self.instance = instance_id;
     }
+}
+
+#[repr(C)]
+#[derive(Debug, Pod, Zeroable, Clone, Copy)]
+pub struct DefaultVertex {
+    pub position: [f32; 3],
+    pub color: [f32; 3],
+    pub _padding: [f32; 2],
+}
+
+#[repr(C)]
+#[derive(Debug, Pod, Zeroable, Clone, Copy)]
+pub struct DefaultInstance {
+    pub data: [[f32; 4]; 5],
 }

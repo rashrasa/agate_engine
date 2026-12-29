@@ -1,4 +1,4 @@
-use agate_engine::{DefaultEntity, Vector3, Vertex};
+use agate_engine::{DefaultEntity, DefaultVertex, Vector3};
 
 fn main() {
     env_logger::builder()
@@ -12,42 +12,42 @@ fn main() {
     let mesh_cube = app
         .add_mesh(
             &[
-                Vertex {
+                DefaultVertex {
                     position: [-0.5, 0.0, 0.5],
                     color: [1.0, 0.0, 0.0],
                     _padding: [0., 0.],
                 },
-                Vertex {
+                DefaultVertex {
                     position: [0.5, 0.0, 0.5],
                     color: [1.0, 0.0, 1.0],
                     _padding: [0., 0.],
                 },
-                Vertex {
+                DefaultVertex {
                     position: [0.5, 0.0, -0.5],
                     color: [1.0, 1.0, 0.0],
                     _padding: [0., 0.],
                 },
-                Vertex {
+                DefaultVertex {
                     position: [-0.5, 0.0, -0.5],
                     color: [1.0, 0.0, 0.0],
                     _padding: [0., 0.],
                 },
-                Vertex {
+                DefaultVertex {
                     position: [-0.5, 1.0, 0.5],
                     color: [0.0, 1.0, 0.0],
                     _padding: [0., 0.],
                 },
-                Vertex {
+                DefaultVertex {
                     position: [0.5, 1.0, 0.5],
                     color: [0.0, 1.0, 1.0],
                     _padding: [0., 0.],
                 },
-                Vertex {
+                DefaultVertex {
                     position: [0.5, 1.0, -0.5],
                     color: [0.0, 0.0, 1.0],
                     _padding: [0., 0.],
                 },
-                Vertex {
+                DefaultVertex {
                     position: [-0.5, 1.0, -0.5],
                     color: [0.0, 0.0, 0.0],
                     _padding: [0., 0.],
@@ -68,28 +68,28 @@ fn main() {
     let mesh_pyramid = app
         .add_mesh(
             &[
-                Vertex {
+                DefaultVertex {
                     position: [0.5, 0.0, -0.5],
                     color: [1.0, 0.0, 0.0],
                     _padding: [0., 0.],
                 },
-                Vertex {
+                DefaultVertex {
                     position: [0.5, 0.0, 0.5],
                     color: [1.0, 1.0, 0.0],
                     _padding: [0., 0.],
                 },
-                Vertex {
+                DefaultVertex {
                     position: [-0.5, 0.0, 0.5],
                     color: [0.0, 1.0, 1.0],
                     _padding: [0., 0.],
                 },
-                Vertex {
+                DefaultVertex {
                     position: [-0.5, 0.0, -0.5],
                     color: [0.0, 0.0, 1.0],
                     _padding: [0., 0.],
                 },
 
-                Vertex {
+                DefaultVertex {
                     position: [0.0, 3.0f32.sqrt() / 2.0, 0.0],
                     color: [1.0, 0.0, 1.0],
                     _padding: [0., 0.],

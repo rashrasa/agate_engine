@@ -2,17 +2,15 @@ use std::ops::RangeBounds;
 
 use wgpu::{Buffer, BufferAddress, BufferSlice, BufferUsages, Device, Queue, util::DeviceExt};
 
-use crate::{VecBuf, Vertex};
+use crate::{DefaultVertex, VecBuf, entities::default::DefaultInstance};
 
 #[derive(Debug)]
 pub struct Mesh {
     vertices: Buffer,
     indices: Buffer,
     num_indices: usize,
-    instances: VecBuf<InstanceData>,
+    instances: VecBuf<DefaultInstance>,
 }
-
-pub type InstanceData = [[f32; 4]; 5];
 
 /// Holds meshes, textures, uniforms, and other shared resources.
 pub struct Resources {
@@ -35,7 +33,11 @@ impl Resources {
     /// Returns the mesh's id.
     ///
     /// Fails when any index is out of the provided vertex slice bounds.
-    pub fn add_mesh(&mut self, vertices: &[Vertex], indices: &[u32]) -> anyhow::Result<usize> {
+    pub fn add_mesh(
+        &mut self,
+        vertices: &[DefaultVertex],
+        indices: &[u32],
+    ) -> anyhow::Result<usize> {
         let instances = VecBuf::with_capacity(&self.device, &self.queue, 32, BufferUsages::VERTEX);
 
         let vertices = self
@@ -66,7 +68,7 @@ impl Resources {
         Ok(id)
     }
 
-    pub fn add_instance(&mut self, mesh: usize, instance: InstanceData) -> u64 {
+    pub fn add_instance(&mut self, mesh: usize, instance: DefaultInstance) -> u64 {
         let id = self.meshes[mesh].instances.len();
         self.meshes[mesh].instances.push(instance);
         id

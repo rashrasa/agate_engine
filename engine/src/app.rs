@@ -9,7 +9,7 @@ use winit::{
 };
 
 use crate::{
-    DefaultEntity, Float, Vertex, World, engine::input::InputController, render::Renderer,
+    DefaultEntity, DefaultVertex, Float, World, engine::input::InputController, render::Renderer,
 };
 
 pub struct App {
@@ -42,7 +42,11 @@ impl App {
     // id on an entity is actually valid in the renderer before adding it
     // to the world.
 
-    pub fn add_mesh(&mut self, vertices: &[Vertex], indices: &[u32]) -> anyhow::Result<usize> {
+    pub fn add_mesh(
+        &mut self,
+        vertices: &[DefaultVertex],
+        indices: &[u32],
+    ) -> anyhow::Result<usize> {
         self.renderer.add_mesh(vertices, indices)
     }
 
