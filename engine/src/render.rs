@@ -19,11 +19,11 @@ use winit::window::Window;
 use crate::{
     Vector3,
     app::Globals,
-    core::world::World,
     engine::camera::Camera,
     engine::{
         resources::{InstanceData, Resources},
         shader::Vertex,
+        world::World,
     },
 };
 
