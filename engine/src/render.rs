@@ -20,11 +20,11 @@ use crate::{
     Vector3,
     app::Globals,
     core::world::World,
+    engine::camera::Camera,
     engine::{
         resources::{InstanceData, Resources},
         shader::Vertex,
     },
-    entities::camera::Camera,
 };
 
 pub struct Renderer {

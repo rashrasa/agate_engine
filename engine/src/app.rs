@@ -8,7 +8,9 @@ use winit::{
     window::WindowAttributes,
 };
 
-use crate::{Entity, Float, Vertex, World, engine::input::InputController, render::Renderer};
+use crate::{
+    DefaultEntity, Float, Vertex, World, engine::input::InputController, render::Renderer,
+};
 
 pub struct App {
     renderer: Box<Renderer>,
@@ -44,7 +46,7 @@ impl App {
         self.renderer.add_mesh(vertices, indices)
     }
 
-    pub fn add_entity(&mut self, mut entity: Entity) -> anyhow::Result<usize> {
+    pub fn add_entity(&mut self, mut entity: DefaultEntity) -> anyhow::Result<usize> {
         let mesh = entity.mesh();
         if !self.renderer.mesh_exists(mesh) {
             anyhow::bail!("Mesh id {} is not valid", mesh)

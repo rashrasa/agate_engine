@@ -1,4 +1,4 @@
-use agate_engine::{Entity, Vector3, Vertex};
+use agate_engine::{DefaultEntity, Vector3, Vertex};
 
 fn main() {
     env_logger::builder()
@@ -108,7 +108,7 @@ fn main() {
     for x in 0..=21 {
         for y in -21..=21 {
             for z in -21..=21 {
-                app.add_entity(Entity::new(
+                app.add_entity(DefaultEntity::new(
                     Vector3::new(
                         x as f32 * 1.5 / 17.0,
                         y as f32 * 1.5 / 17.0,
@@ -117,7 +117,7 @@ fn main() {
                     mesh_cube,
                 ))
                 .unwrap();
-                app.add_entity(Entity::new(
+                app.add_entity(DefaultEntity::new(
                     Vector3::new(
                         -x as f32 * 1.5 / 17.0,
                         y as f32 * 1.5 / 17.0,
