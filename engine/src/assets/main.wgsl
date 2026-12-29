@@ -1,14 +1,14 @@
 struct VertexInput {
     @location(0) position: vec3<f32>,
-    @location(1) color: vec3<f32>,
+    @location(1) normals: vec3<f32>,
+    @location(2) uv: vec2<f32>,
 }
 
 struct Instance {
-    @location(2) x: vec4<f32>,
-    @location(3) y: vec4<f32>,
-    @location(4) z: vec4<f32>,
-    @location(5) w: vec4<f32>,
-    @location(6) v: vec4<f32>,
+    @location(3) x: vec4<f32>,
+    @location(4) y: vec4<f32>,
+    @location(5) z: vec4<f32>,
+    @location(6) w: vec4<f32>,
 }
 
 struct Camera {
@@ -42,19 +42,6 @@ fn vs_main(vert: VertexInput, inst: Instance) -> VertexOutput {
         );
     out.clip_position = camera.view_proj * model * vec4<f32>(vert.position, 1.0);
 
-    let speed = length(inst.v.xyz);
-
-    let color_a = vec3<f32>(0, 0, 255) / 255;
-    let color_b = vec3<f32>(0, 255, 0) / 255;
-    let color_c = vec3<f32>(255, 0, 0) / 255;
-
-    let l = speed / global.max_speed;
-
-    let a = select(0.0, (0.5 - l) / 0.5, l <= 0.5);
-    let b = select((1 - l) / 0.5, l / 0.5, l <= 0.5);
-    let c = select(0.0, (l - 0.5) / 0.5, l >= 0.5);
-
-    out.color = vec4(a * color_a + b * color_b + c * color_c, 1.0);
     return out;
 }
 

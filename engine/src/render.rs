@@ -9,17 +9,17 @@ use wgpu::{
     DepthStencilState, Device, DeviceDescriptor, ExperimentalFeatures, Extent3d, Features,
     FilterMode, Instance, InstanceDescriptor, Limits, MemoryHints, MipmapFilterMode, Operations,
     PowerPreference, PresentMode, Queue, RenderPassDepthStencilAttachment, RenderPipeline,
-    RequestAdapterOptions, Sampler, SamplerDescriptor, ShaderModuleDescriptor, ShaderStages,
-    StencilState, Surface, SurfaceConfiguration, Texture, TextureDescriptor, TextureDimension,
-    TextureFormat, TextureUsages, TextureView, TextureViewDescriptor, Trace, VertexAttribute,
-    VertexBufferLayout, VertexFormat, VertexStepMode, util::DeviceExt,
+    RequestAdapterOptions, SamplerDescriptor, ShaderModuleDescriptor, ShaderStages, StencilState,
+    Surface, SurfaceConfiguration, TextureDescriptor, TextureDimension, TextureFormat,
+    TextureUsages, TextureViewDescriptor, Trace, VertexAttribute, VertexBufferLayout, VertexFormat,
+    VertexStepMode, util::DeviceExt,
 };
 use winit::window::Window;
 
 use crate::{
     Vector3,
     app::Globals,
-    engine::{camera::Camera, resources::Resources, world::World},
+    engine::{camera::Camera, resources::Resources, texture::TextureData, world::World},
     entities::default::{DefaultInstance, DefaultVertex},
 };
 
@@ -191,6 +191,11 @@ impl Renderer {
                                 offset: size_of::<[f32; 3]>() as u64,
                                 shader_location: 1,
                             },
+                            VertexAttribute {
+                                format: VertexFormat::Float32x2,
+                                offset: 2 * size_of::<[f32; 3]>() as u64,
+                                shader_location: 2,
+                            },
                         ],
                     },
                     VertexBufferLayout {
@@ -200,26 +205,21 @@ impl Renderer {
                             VertexAttribute {
                                 format: VertexFormat::Float32x4,
                                 offset: 0,
-                                shader_location: 2,
-                            },
-                            VertexAttribute {
-                                format: VertexFormat::Float32x4,
-                                offset: size_of::<[f32; 4]>() as u64,
                                 shader_location: 3,
                             },
                             VertexAttribute {
                                 format: VertexFormat::Float32x4,
-                                offset: 2 * size_of::<[f32; 4]>() as u64,
+                                offset: size_of::<[f32; 4]>() as u64,
                                 shader_location: 4,
                             },
                             VertexAttribute {
                                 format: VertexFormat::Float32x4,
-                                offset: 3 * size_of::<[f32; 4]>() as u64,
+                                offset: 2 * size_of::<[f32; 4]>() as u64,
                                 shader_location: 5,
                             },
                             VertexAttribute {
                                 format: VertexFormat::Float32x4,
-                                offset: 4 * size_of::<[f32; 4]>() as u64,
+                                offset: 3 * size_of::<[f32; 4]>() as u64,
                                 shader_location: 6,
                             },
                         ],
@@ -296,40 +296,37 @@ impl Renderer {
         }
     }
 
-    pub fn create_depth_texture(
-        device: &Device,
-        config: &SurfaceConfiguration,
-    ) -> (Texture, TextureView, Sampler) {
-        let texture = device.create_texture(&TextureDescriptor {
-            label: None,
-            size: Extent3d {
-                width: config.width.max(1),
-                height: config.height.max(1),
-                depth_or_array_layers: 1,
+    pub fn create_depth_texture(device: &Device, config: &SurfaceConfiguration) -> TextureData {
+        TextureData::new(
+            device,
+            &TextureDescriptor {
+                label: None,
+                size: Extent3d {
+                    width: config.width.max(1),
+                    height: config.height.max(1),
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: TextureDimension::D2,
+                format: TextureFormat::Depth32Float,
+                usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
             },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: TextureDimension::D2,
-            format: TextureFormat::Depth32Float,
-            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
-            view_formats: &[],
-        });
-
-        let view = texture.create_view(&TextureViewDescriptor::default());
-        let sampler = device.create_sampler(&SamplerDescriptor {
-            address_mode_u: AddressMode::ClampToEdge,
-            address_mode_v: AddressMode::ClampToEdge,
-            address_mode_w: AddressMode::ClampToEdge,
-            mag_filter: FilterMode::Linear,
-            min_filter: FilterMode::Linear,
-            mipmap_filter: MipmapFilterMode::Nearest,
-            compare: Some(CompareFunction::Less),
-            lod_min_clamp: 0.0,
-            lod_max_clamp: 100.0,
-            ..Default::default()
-        });
-
-        (texture, view, sampler)
+            &TextureViewDescriptor::default(),
+            &SamplerDescriptor {
+                address_mode_u: AddressMode::ClampToEdge,
+                address_mode_v: AddressMode::ClampToEdge,
+                address_mode_w: AddressMode::ClampToEdge,
+                mag_filter: FilterMode::Linear,
+                min_filter: FilterMode::Linear,
+                mipmap_filter: MipmapFilterMode::Nearest,
+                compare: Some(CompareFunction::Less),
+                lod_min_clamp: 0.0,
+                lod_max_clamp: 100.0,
+                ..Default::default()
+            },
+        )
     }
 
     /// Renders to the current render target once. Does not
@@ -387,7 +384,7 @@ impl Renderer {
                         },
                     })],
                     depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
-                        view: &t.depth.1,
+                        view: t.depth.view(),
                         depth_ops: Some(Operations {
                             load: wgpu::LoadOp::Clear(1.0),
                             store: wgpu::StoreOp::Store,
@@ -494,7 +491,7 @@ struct RenderTarget {
     camera_buf: Buffer,
     camera_bg: BindGroup,
 
-    depth: (Texture, TextureView, Sampler),
+    depth: TextureData,
 
     pub globals: Globals,
     globals_buf: Buffer,

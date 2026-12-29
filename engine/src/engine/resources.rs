@@ -2,7 +2,9 @@ use std::ops::RangeBounds;
 
 use wgpu::{Buffer, BufferAddress, BufferSlice, BufferUsages, Device, Queue, util::DeviceExt};
 
-use crate::{DefaultVertex, VecBuf, entities::default::DefaultInstance};
+use crate::{
+    DefaultVertex, VecBuf, engine::texture::TextureData, entities::default::DefaultInstance,
+};
 
 #[derive(Debug)]
 pub struct Mesh {
@@ -15,6 +17,7 @@ pub struct Mesh {
 /// Holds meshes, textures, uniforms, and other shared resources.
 pub struct Resources {
     meshes: Vec<Mesh>,
+    textures: Vec<TextureData>,
 
     // external
     device: Device,
@@ -24,9 +27,10 @@ pub struct Resources {
 impl Resources {
     pub fn new(device: &Device, queue: &Queue) -> Self {
         Self {
-            meshes: Vec::new(),
+            meshes: vec![],
             device: device.clone(),
             queue: queue.clone(),
+            textures: vec![],
         }
     }
 
