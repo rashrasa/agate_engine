@@ -12,7 +12,7 @@ pub struct Mesh {
     instances: VecBuf<InstanceData>,
 }
 
-pub type InstanceData = [[f32; 4]; 4];
+pub type InstanceData = [[f32; 4]; 5];
 
 /// Holds meshes, textures, uniforms, and other shared resources.
 pub struct Resources {
@@ -66,7 +66,7 @@ impl Resources {
         Ok(id)
     }
 
-    pub fn add_instance(&mut self, mesh: usize, instance: [[f32; 4]; 4]) -> u64 {
+    pub fn add_instance(&mut self, mesh: usize, instance: InstanceData) -> u64 {
         let id = self.meshes[mesh].instances.len();
         self.meshes[mesh].instances.push(instance);
         id

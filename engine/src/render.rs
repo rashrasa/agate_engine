@@ -18,6 +18,7 @@ use winit::window::Window;
 
 use crate::{
     Vector3,
+    app::Globals,
     core::world::World,
     engine::{
         resources::{InstanceData, Resources},
@@ -135,10 +136,41 @@ impl Renderer {
             }],
         });
 
+        let globals = Globals { max_speed: 1.0 };
+
+        let globals_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: None,
+            contents: bytemuck::cast_slice(&[globals]),
+            usage: BufferUsages::COPY_DST | BufferUsages::UNIFORM,
+        });
+
+        let globals_bg_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+            label: None,
+            entries: &[BindGroupLayoutEntry {
+                binding: 0,
+                visibility: ShaderStages::VERTEX,
+                ty: BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: None,
+                },
+                count: None,
+            }],
+        });
+
+        let globals_bg = device.create_bind_group(&BindGroupDescriptor {
+            label: None,
+            layout: &globals_bg_layout,
+            entries: &[BindGroupEntry {
+                binding: 0,
+                resource: globals_buf.as_entire_binding(),
+            }],
+        });
+
         let render_pipeline_layout =
             device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("Render Pipeline Layout"),
-                bind_group_layouts: &[Some(&camera_bg_layout)],
+                bind_group_layouts: &[Some(&camera_bg_layout), Some(&globals_bg_layout)],
                 immediate_size: 0,
             });
 
@@ -166,7 +198,7 @@ impl Renderer {
                         ],
                     },
                     VertexBufferLayout {
-                        array_stride: size_of::<[[f32; 4]; 4]>() as u64,
+                        array_stride: size_of::<InstanceData>() as u64,
                         step_mode: VertexStepMode::Instance,
                         attributes: &[
                             VertexAttribute {
@@ -188,6 +220,11 @@ impl Renderer {
                                 format: VertexFormat::Float32x4,
                                 offset: 3 * size_of::<[f32; 4]>() as u64,
                                 shader_location: 5,
+                            },
+                            VertexAttribute {
+                                format: VertexFormat::Float32x4,
+                                offset: 4 * size_of::<[f32; 4]>() as u64,
+                                shader_location: 6,
                             },
                         ],
                     },
@@ -242,6 +279,9 @@ impl Renderer {
             camera_buf,
 
             depth,
+            globals,
+            globals_buf,
+            globals_bg,
         };
         self.target = Some(target);
 
@@ -300,12 +340,6 @@ impl Renderer {
     /// request another redraw.
     pub fn render(&self, world: &World) -> anyhow::Result<()> {
         if let Some(t) = &self.target {
-            self.queue.write_buffer(
-                &t.camera_buf,
-                0,
-                bytemuck::cast_slice(&t.camera.generate_view_proj()),
-            );
-
             let output = match t.surface.get_current_texture() {
                 CurrentSurfaceTexture::Success(text) => text,
                 CurrentSurfaceTexture::Suboptimal(text) => text,
@@ -322,6 +356,15 @@ impl Renderer {
                     anyhow::bail!("Lost connection to device");
                 }
             };
+
+            self.queue.write_buffer(
+                &t.camera_buf,
+                0,
+                bytemuck::cast_slice(&t.camera.generate_view_proj()),
+            );
+
+            self.queue
+                .write_buffer(&t.globals_buf, 0, bytemuck::cast_slice(&[t.globals]));
 
             let view = output
                 .texture
@@ -378,7 +421,7 @@ impl Renderer {
                         .unwrap();
 
                     for (i, e) in entities.iter().enumerate() {
-                        let instance = e.model();
+                        let instance: InstanceData = e.instance();
                         view.slice(
                             (i * size_of::<InstanceData>())..((i + 1) * size_of::<InstanceData>()),
                         )
@@ -395,6 +438,7 @@ impl Renderer {
                     );
 
                     render_pass.set_bind_group(0, &t.camera_bg, &[]);
+                    render_pass.set_bind_group(1, &t.globals_bg, &[]);
                     render_pass.draw_indexed(
                         0..self.resources.num_indices(mesh) as u32,
                         0,
@@ -421,7 +465,7 @@ impl Renderer {
         self.resources.add_mesh(vertices, indices)
     }
 
-    pub fn add_instance(&mut self, mesh: usize, instance: [[f32; 4]; 4]) -> u64 {
+    pub fn add_instance(&mut self, mesh: usize, instance: InstanceData) -> u64 {
         self.resources.add_instance(mesh, instance)
     }
 
@@ -431,6 +475,10 @@ impl Renderer {
 
     pub fn camera_mut(&mut self) -> Option<&mut Camera> {
         self.target.as_mut().map(|t| &mut t.camera)
+    }
+
+    pub fn globals_mut(&mut self) -> Option<&mut Globals> {
+        self.target.as_mut().map(|t| &mut t.globals)
     }
 }
 
@@ -445,6 +493,10 @@ struct RenderTarget {
     camera_bg: BindGroup,
 
     depth: (Texture, TextureView, Sampler),
+
+    pub globals: Globals,
+    globals_buf: Buffer,
+    globals_bg: BindGroup,
 }
 
 static_assertions::const_assert!(size_of::<InstanceData>() > 0);

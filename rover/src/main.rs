@@ -105,18 +105,28 @@ fn main() {
         )
         .unwrap();
 
-    for x in 0..200 {
-        for z in 0..200 {
-            app.add_entity(Entity::new(
-                Vector3::new(x as f32, rand::random::<f32>() * 3.0, z as f32),
-                mesh_cube,
-            ))
-            .unwrap();
-            app.add_entity(Entity::new(
-                Vector3::new(-x as f32, rand::random::<f32>() * 3.0, z as f32),
-                mesh_pyramid,
-            ))
-            .unwrap();
+    for x in 0..=21 {
+        for y in -21..=21 {
+            for z in -21..=21 {
+                app.add_entity(Entity::new(
+                    Vector3::new(
+                        x as f32 * 1.5 / 17.0,
+                        y as f32 * 1.5 / 17.0,
+                        z as f32 * 1.5 / 17.0,
+                    ),
+                    mesh_cube,
+                ))
+                .unwrap();
+                app.add_entity(Entity::new(
+                    Vector3::new(
+                        -x as f32 * 1.5 / 17.0,
+                        y as f32 * 1.5 / 17.0,
+                        z as f32 * 1.5 / 17.0,
+                    ),
+                    mesh_pyramid,
+                ))
+                .unwrap();
+            }
         }
     }
 

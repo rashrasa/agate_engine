@@ -15,6 +15,7 @@ impl World {
             entities: HashMap::new(),
         }
     }
+
     pub fn add_entity(&mut self, entity: Entity) -> anyhow::Result<usize> {
         let list = self.entities.entry(entity.mesh()).or_default();
         list.push(entity);

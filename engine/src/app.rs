@@ -1,5 +1,6 @@
 use std::{f32::consts::PI, sync::Arc, time::Instant};
 
+use bytemuck::{Pod, Zeroable};
 use pollster::FutureExt;
 use rayon::iter::ParallelIterator;
 use winit::{
@@ -18,6 +19,12 @@ pub struct App {
     num_prints: u64,
     start: Instant,
     last: Instant,
+}
+
+#[repr(C)]
+#[derive(Debug, Pod, Zeroable, Clone, Copy)]
+pub struct Globals {
+    pub max_speed: Float,
 }
 
 impl App {
@@ -42,8 +49,9 @@ impl App {
         if !self.renderer.mesh_exists(mesh) {
             anyhow::bail!("Mesh id {} is not valid", mesh)
         }
+        let instance = entity.instance();
 
-        let instance_id = self.renderer.add_instance(mesh, entity.model().into());
+        let instance_id = self.renderer.add_instance(mesh, instance);
         entity.store_instance_id(instance_id);
 
         self.world.add_entity(entity)
@@ -57,7 +65,18 @@ impl App {
 
     fn update(&mut self, dt: Float) {
         self.update_camera(dt);
-        self.world.par_entities_mut().for_each(|e| e.tick(dt));
+        let max = self
+            .world
+            .par_entities_mut()
+            .map(|e| {
+                e.tick(dt);
+
+                e.velocity().norm()
+            })
+            .reduce(|| f32::MIN, |a, b| a.max(b));
+        if let Some(g) = self.renderer.globals_mut() {
+            g.max_speed = max;
+        }
     }
 
     fn update_camera(&mut self, dt: Float) {
